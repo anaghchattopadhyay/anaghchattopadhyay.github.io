@@ -23,6 +23,7 @@ description: Ph.D. candidate in Biostatistics at Johns Hopkins University workin
 <section id="news">
   <h2>News</h2>
   <ul class="news">
+    <li><span class="date">Dec 2026</span><span>Abstract on <em>Mediation without the Mediator: Mendelian Randomization through a Latent Pathway</em> accepted for an oral presentation at ACIC 2027, Pittsburgh (Feb 10, 2027).</span></li>
     <li><span class="date">Nov 2026</span><span>Invited talk at the BEST Seminar Series, Johns Hopkins.</span></li>
     <li><span class="date">Oct 2026</span><span>Selected as a <strong>Roger Williams Award finalist</strong> at the IGES Annual Meeting, Quebec.</span></li>
     <li><span class="date">Jul 2026</span><span>New preprint on instrument borrowing for Mendelian randomization, on <a href="https://arxiv.org/abs/2607.16086">arXiv</a>.</span></li>

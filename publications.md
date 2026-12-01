@@ -49,6 +49,7 @@ permalink: /publications/
 <section id="talks">
   <h2>Talks</h2>
   <ul class="compact">
+    <li><span class="date">Feb 2027</span><span>American Causal Inference Conference (ACIC), Pittsburgh <span class="tag">oral, upcoming</span></span></li>
     <li><span class="date">Nov 2026</span><span>BEST Seminar Series, Johns Hopkins University <span class="tag">invited</span></span></li>
     <li><span class="date">Oct 2026</span><span>IGES Annual Meeting, Quebec <span class="tag">Roger Williams Award finalist</span></span></li>
     <li><span class="date">Jun 2026</span><span>Human Genetics Unit, Indian Statistical Institute, Kolkata <span class="tag">invited</span></span></li>
