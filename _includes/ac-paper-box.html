@@ -1,0 +1,8 @@
+{% if page.paper %}
+<aside class="paper-box">
+  <span class="paper-label">This post accompanies</span>
+  <a class="paper-title" href="{{ page.paper.url }}">{{ page.paper.title }}</a>
+  {% if page.paper.authors or page.paper.venue %}<span class="paper-meta">{{ page.paper.authors }}{% if page.paper.authors and page.paper.venue %} &middot; {% endif %}{{ page.paper.venue }}</span>{% endif %}
+  {% if page.paper.code %}<span class="paper-meta"><a href="{{ page.paper.code }}">Code</a></span>{% endif %}
+</aside>
+{% endif %}

@@ -8,6 +8,8 @@ permalink: /blog/
 <h1 class="page-title">{{ site.blog_title }}</h1>
 <p class="page-lead">{{ site.blog_tagline }} <a href="{{ '/feed.xml' | relative_url }}">RSS</a></p>
 
+{% include ac-subscribe.html %}
+
 {% if site.posts.size == 0 %}
 <p class="muted" style="margin-top:32px">First posts coming soon.</p>
 {% else %}

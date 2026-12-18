@@ -16,6 +16,8 @@ layout: academic
     </p>
   </header>
 
+  {% include ac-paper-box.html %}
+
   <div class="post-body">
     {{ content }}
   </div>
@@ -28,6 +30,10 @@ layout: academic
       <a class="next" href="{{ page.next.url | relative_url }}"><span>Next &rarr;</span>{{ page.next.title }}</a>
     {% endif %}
   </nav>
+
+  {% include ac-subscribe.html %}
+
+  {% include ac-comments.html %}
 
   <p class="post-footer muted">
     Comments or corrections? Email me at <a href="mailto:achatto4@jh.edu?subject={{ page.title | url_encode }}">achatto4@jh.edu</a>.

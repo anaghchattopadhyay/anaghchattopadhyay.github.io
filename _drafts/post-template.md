@@ -2,6 +2,15 @@
 title: "Title of the post"
 subtitle: "Optional one-line subtitle"
 tags: [Causal Inference, Mendelian Randomization]
+# Optional: link the paper this post explains (delete these lines if none)
+paper:
+  title: "Improving Mendelian Randomization Analysis by Instrument Borrowing from Auxiliary Outcome Traits"
+  authors: "A. Chattopadhyay, N. Chatterjee"
+  venue: "arXiv 2026"
+  url: "https://arxiv.org/abs/2607.16086"
+  code: ""
+# Optional: a custom preview image for social media (1200x630), else the default card is used
+# image: /assets/img/blog/my-post-card.png
 ---
 
 <!--

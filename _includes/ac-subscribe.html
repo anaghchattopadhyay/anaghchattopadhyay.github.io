@@ -1,0 +1,11 @@
+{% if site.subscribe.buttondown and site.subscribe.buttondown != "" %}
+<div class="subscribe">
+  <p class="subscribe-title">Get new posts by email</p>
+  <form action="https://buttondown.com/api/emails/embed-subscribe/{{ site.subscribe.buttondown }}" method="post" target="_blank" class="subscribe-form">
+    <label for="bd-email" class="sr-only">Email address</label>
+    <input type="email" name="email" id="bd-email" placeholder="you@university.edu" required>
+    <button type="submit">Subscribe</button>
+  </form>
+  <p class="subscribe-note">Usually one email a month. Unsubscribe anytime. Or follow via <a href="{{ '/feed.xml' | relative_url }}">RSS</a>.</p>
+</div>
+{% endif %}

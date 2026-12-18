@@ -309,3 +309,14 @@ remove-ads: true
 # ---------------------------------------------------------------- Blog
 blog_title: "Working Notes"
 blog_tagline: "Occasional writing on causal inference, statistical genetics, and machine learning."
+
+# Email subscriptions via Buttondown (free). Put your Buttondown username here to show the signup box.
+subscribe:
+  buttondown: ""
+
+# Comments via giscus (GitHub Discussions). Fill repo_id and category_id from https://giscus.app to switch on.
+giscus:
+  repo: "anaghchattopadhyay/anaghchattopadhyay.github.io"
+  repo_id: ""
+  category: "Blog comments"
+  category_id: ""

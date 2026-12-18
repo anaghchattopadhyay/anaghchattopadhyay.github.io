@@ -7,9 +7,51 @@
   {% capture desc %}{% if page.description %}{{ page.description }}{% elsif page.collection == 'posts' %}{{ page.excerpt | strip_html | strip_newlines | truncatewords: 40 }}{% else %}{{ site.description }}{% endif %}{% endcapture %}
   <meta name="description" content="{{ desc | strip }}">
   <meta name="author" content="Anagh Chattopadhyay">
+  {% assign is_post = false %}{% if page.collection == 'posts' %}{% assign is_post = true %}{% endif %}
+  {% assign share_img = page.image | default: '/assets/img/social-card.png' | absolute_url %}
+  <meta property="og:site_name" content="Anagh Chattopadhyay">
+  <meta property="og:type" content="{% if is_post %}article{% else %}website{% endif %}">
   <meta property="og:title" content="{{ page.title | default: site.title }}">
   <meta property="og:description" content="{{ desc | strip }}">
   <meta property="og:url" content="{{ page.url | absolute_url }}">
+  <meta property="og:image" content="{{ share_img }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  {% if is_post %}<meta property="article:published_time" content="{{ page.date | date_to_xmlschema }}">
+  <meta property="article:author" content="Anagh Chattopadhyay">{% for tag in page.tags %}
+  <meta property="article:tag" content="{{ tag }}">{% endfor %}{% endif %}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@{{ site.social-network-links.twitter | default: 'anaghchattopad2' }}">
+  <meta name="twitter:title" content="{{ page.title | default: site.title }}">
+  <meta name="twitter:description" content="{{ desc | strip }}">
+  <meta name="twitter:image" content="{{ share_img }}">
+  <script type="application/ld+json">
+  {% if is_post %}{
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": {{ page.title | jsonify }},
+    "description": {{ desc | strip | jsonify }},
+    "datePublished": "{{ page.date | date_to_xmlschema }}",
+    "dateModified": "{{ page.last_modified_at | default: page.date | date_to_xmlschema }}",
+    "url": "{{ page.url | absolute_url }}",
+    "mainEntityOfPage": "{{ page.url | absolute_url }}",
+    "image": "{{ share_img }}",
+    "keywords": {{ page.tags | join: ', ' | jsonify }},
+    "author": { "@type": "Person", "name": "Anagh Chattopadhyay", "url": "{{ '/' | absolute_url }}" },
+    "publisher": { "@type": "Person", "name": "Anagh Chattopadhyay" }
+  }{% else %}{
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Anagh Chattopadhyay",
+    "url": "{{ '/' | absolute_url }}",
+    "jobTitle": "Ph.D. Candidate in Biostatistics",
+    "affiliation": { "@type": "CollegeOrUniversity", "name": "Johns Hopkins Bloomberg School of Public Health" },
+    "alumniOf": { "@type": "CollegeOrUniversity", "name": "Indian Statistical Institute" },
+    "email": "mailto:achatto4@jh.edu",
+    "knowsAbout": ["Causal inference", "Mendelian randomization", "Statistical genetics", "Machine learning"],
+    "sameAs": ["https://github.com/achatto4", "https://twitter.com/anaghchattopad2"]
+  }{% endif %}
+  </script>
   <meta name="google-site-verification" content="oAwkIlhb5W-PwT0kRHK0xYKlRKSwKIxqVQp6DFP3lnk">
   <link rel="canonical" href="{{ page.url | absolute_url }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
