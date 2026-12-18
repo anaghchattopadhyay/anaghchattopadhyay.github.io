@@ -1,7 +1,6 @@
 ---
-title: "Borrowing instruments: what a second outcome can teach Mendelian randomization"
-subtitle: "Pleiotropy between exposure and outcome is a curse. Pleiotropy across outcomes turns out to be useful."
-description: "An intuitive walk through instrument borrowing: using a related outcome trait to find the valid instruments in a Mendelian randomization analysis."
+title: "Improving Mendelian randomization by borrowing instruments from auxiliary outcomes"
+description: "An exposition of instrument borrowing for Mendelian randomization: the geometry of Wald ratios for two outcomes, the coheterogeneity statistic, and bivariate versions of MR-Mode and MR-PRESSO."
 tags: [Mendelian Randomization, Causal Inference, Statistical Genetics]
 paper:
   title: "Improving Mendelian Randomization Analysis by Instrument Borrowing from Auxiliary Outcome Traits"
@@ -11,127 +10,175 @@ paper:
   code: "https://github.com/achatto4/IBMR"
 ---
 
-Does vitamin D protect your heart? Ask the standard Mendelian randomization estimator and it says yes, firmly. Ask the large randomized trials and they find no clear benefit. One of these is wrong, and it is probably not the trials. This post is about why genetic studies get fooled in this way, and about a simple idea, developed with [Nilanjan Chatterjee](https://malonecenter.jhu.edu/people/nilanjan-chatterjee), for fooling them less: when you study one outcome, look at a second, related outcome at the same time.
+[Nilanjan Chatterjee](https://malonecenter.jhu.edu/people/nilanjan-chatterjee) and I have uploaded to the arXiv our paper "[Improving Mendelian Randomization Analysis by Instrument Borrowing from Auxiliary Outcome Traits](https://arxiv.org/abs/2607.16086)". The paper concerns the problem of invalid instruments in Mendelian randomization (MR), and proposes to attack it by analysing a second, related outcome trait jointly with the outcome of interest. The purpose of this post is to explain the main idea. I will emphasise a geometric picture which is implicit in the paper's model but which, I think, makes it clearer both why the method should work and when it should not.
 
-## The problem in one paragraph
+## 1. The one-outcome problem
 
-Mendelian randomization (MR) uses genetic variants as natural experiments. If a variant raises an exposure $$X$$ (say, BMI) and does nothing else, then its association with an outcome $$Y$$ (say, heart disease) must flow through $$X$$. Each such variant $$k$$ gives its own estimate of the causal effect, the Wald ratio
+We begin with the standard setup. We have an exposure $$X$$, an outcome $$Y$$, and $$K$$ independent genetic variants (SNPs) that are associated with $$X$$. From genome-wide association studies we are given estimates $$\hat\beta_{X,k}$$ and $$\hat\beta_{Y,k}$$ of the effect of the $$k$$-th variant on $$X$$ and on $$Y$$. If $$\theta$$ denotes the causal effect of $$X$$ on $$Y$$, a linear structural model gives
 
 $$
-\hat\theta_k = \frac{\hat\beta_{Y,k}}{\hat\beta_{X,k}},
+\beta_{Y,k} = \theta\,\beta_{X,k} + \pi_k, \tag{1}
 $$
 
-the variant's effect on the outcome divided by its effect on the exposure. If every variant were a valid instrument, all the ratios would scatter around one number, the true causal effect, and averaging them (the IVW estimator) would be the efficient thing to do.
+where $$\pi_k$$ collects every route from the variant to the outcome that does not pass through $$X$$ (horizontal pleiotropy). Dividing by $$\beta_{X,k}$$, the *Wald ratio* $$\hat\theta_k := \hat\beta_{Y,k}/\hat\beta_{X,k}$$ admits, to first order, the decomposition
 
-The trouble is the phrase "does nothing else". Genetic variants are busy. Many of them also act on some other trait $$U$$ that affects both exposure and outcome. Those variants are *invalid* instruments, and their ratios are pushed away from the truth. We never get to see which variants are which.
+$$
+\hat\theta_k = \theta + \alpha_k + \epsilon_k, \qquad \alpha_k := \pi_k/\beta_{X,k}, \tag{2}
+$$
 
-## The standard escape, and its price
+in which $$\epsilon_k$$ is mean-zero sampling noise of size $$O(N^{-1/2})$$, with $$N$$ the GWAS sample size. A variant is a *valid* instrument when $$\alpha_k = 0$$. If all instruments were valid, the ratios would be noisy copies of a single number, and the precision-weighted mean (the IVW estimator) would be efficient.
 
-Most robust MR methods make some version of the same bet: hidden among the instruments is a group of valid ones, and they agree with each other. Invalid instruments are wrong in many different ways, so they do not agree.
+Of course, they are not all valid. The weighted mean remains consistent if the $$\alpha_k$$ average to zero and are independent of the instrument strengths $$\beta_{X,k}$$ (the InSIDE assumption), but this is exactly what fails in the most natural mechanism for pleiotropy, namely a heritable confounder $$U$$ of $$X$$ and $$Y$$. A variant acting on $$U$$ contributes to $$\beta_{X,k}$$ and to $$\pi_k$$ at once, so that $$\alpha_k$$ and $$\beta_{X,k}$$ are dependent, and such variants push the mean in a common direction.
 
-[MR-Mode](https://doi.org/10.1093/ije/dyx102) takes this literally. It estimates the density of the Wald ratios and reports the location of the tallest peak. [MR-PRESSO](https://doi.org/10.1038/s41588-018-0099-7) goes the other way and throws out the instruments that look like outliers before averaging the rest.
+The alternative is to abandon the mean. Under the *zero modal pleiotropy assumption*, the value $$\alpha = 0$$ is the most common one among the $$\alpha_k$$, so the empirical distribution of the $$\hat\theta_k$$ has its mode near $$\theta$$, however the invalid instruments behave. This is the basis of [MR-Mode](https://doi.org/10.1093/ije/dyx102), which estimates the mode by kernel smoothing, and in spirit also of [MR-PRESSO](https://doi.org/10.1038/s41588-018-0099-7), which deletes variants that are outlying relative to the rest and averages what remains. The price is statistical: a mode is a far more delicate functional of a distribution than a mean, and with a few hundred noisy ratios the valid peak is frequently blurred into its neighbours. In our simulations MR-Mode was the only existing method that kept its type I error in every scenario; it is also among the least powerful.
 
-Both bets can fail. Finding the mode of a noisy one-dimensional cloud is hard, so MR-Mode is honest but often underpowered. And when invalid instruments act through a shared confounder, they can agree with *each other*, forming a second peak or dragging the average, which is exactly the situation in which outlier removal and many model-based methods start reporting effects that are not there.
+The question we asked is whether there is additional information, outside the pair $$(X,Y)$$, that sharpens the separation between valid and invalid instruments.
 
-## The idea: add a dimension
+## 2. Two outcomes, and a picture in the plane
 
-Here is the observation the paper is built on. Related diseases tend to share confounders. Whatever muddies the path from BMI to coronary artery disease probably muddies the path from BMI to type 2 diabetes too. So a variant that is invalid for one outcome is likely to be invalid for the other, and a variant that is valid for one is likely to be valid for both.
+Suppose now that we have two outcomes, a primary one $$Y_1$$ and an auxiliary one $$Y_2$$, with causal effects $$\theta_1, \theta_2$$ of $$X$$. Each variant now yields a pair of Wald ratios, which we view as a point in the plane:
 
-That means a second outcome carries information about *which instruments to trust* for the first, even if we do not care about the second outcome at all.
+$$
+\hat{\boldsymbol\theta}^{(k)} = (\hat\theta_{1,k}, \hat\theta_{2,k}) = (\theta_1,\theta_2) + (\alpha_{1,k},\alpha_{2,k}) + (\epsilon_{1,k},\epsilon_{2,k}).
+$$
 
-To use it, compute two Wald ratios for every variant, one per outcome, and plot each variant as a point in the plane.
+To say something about the pleiotropy vectors $$(\alpha_{1,k},\alpha_{2,k})$$ we need a model. The one used in the paper has three latent confounders: $$U_0$$, which affects both outcomes, and $$U_1, U_2$$, which affect only $$Y_1$$ and only $$Y_2$$ respectively. Each invalid variant acts on exactly one of them. Writing $$\psi_{a,k}$$ for the effect of variant $$k$$ on $$U_a$$ and $$\eta_{l,k}$$ for any remaining direct effect on $$Y_l$$, both on the ratio scale (that is, divided by $$\beta_{X,k}$$), and $$\theta_{U,l}$$ for the effect of a confounder on $$Y_l$$, one has
+
+$$
+\alpha_{l,k} = \eta_{l,k} + \theta_{U,l}\,\psi_{0,k}\,\mathbf{1}\{k \in \mathcal U_0\} + \theta_{U,l}\,\psi_{l,k}\,\mathbf{1}\{k \in \mathcal U_l\}, \qquad l = 1,2, \tag{3}
+$$
+
+where $$\mathcal U_a$$ is the set of variants that are invalid through $$U_a$$.
+
+It is instructive to ignore the direct effects $$\eta$$ and the noise $$\epsilon$$ for a moment and ask where (3) places the points. There are four kinds of variant:
+
+- A **valid** variant sits at the single point $$(\theta_1,\theta_2)$$.
+- A variant acting on the $$Y_1$$-specific confounder is displaced by $$(\theta_{U,1}\psi_{1,k}, 0)$$: it lies on the **horizontal** line through $$(\theta_1,\theta_2)$$.
+- A variant acting on the $$Y_2$$-specific confounder lies on the **vertical** line through that point.
+- A variant acting on the **shared** confounder is displaced by $$\psi_{0,k}\,(\theta_{U,1},\theta_{U,2})$$: it lies on a line of slope $$\theta_{U,2}/\theta_{U,1}$$ through the same point.
+
+So the cloud of ratios is, up to noise, a point mass together with three lines, and the point we want to estimate is where the three lines cross. The picture below, from the graphical summary of the paper, is a schematic of such a cloud.
 
 <figure>
-  <img src="/assets/img/blog/instrument-borrowing/joint-mode.png" alt="Scatterplot of Wald ratios for two outcome traits. A dense cluster marked joint mode sits in the middle, with smaller clusters around it. Marginal densities are drawn on the top and right edges. One point is marked as a joint outlier.">
-  <figcaption>Each point is one genetic variant, placed by its Wald ratio for outcome 1 (horizontal) and outcome 2 (vertical). Valid instruments pile up in one place. The curves on the edges are what a one-outcome analysis sees. (Panel D of the paper's graphical summary.)</figcaption>
+  <img src="/assets/img/blog/instrument-borrowing/joint-mode.png" alt="Scatterplot of pairs of Wald ratios for two outcome traits, with a dense central cluster marked as the joint mode, smaller clusters around it, marginal densities on the top and right edges, and one point marked as a joint outlier.">
+  <figcaption>Pairs of Wald ratios for two outcomes (schematic). The marginal densities on the edges are what a one-outcome analysis sees.</figcaption>
 </figure>
 
-Look at the curve along the top edge. That is all a standard analysis of outcome 1 has to work with: a lumpy density where the valid peak and its neighbours blur together. In two dimensions the same data separate. Clusters that overlap in the horizontal direction sit at different heights, and the valid instruments stand out as a single dense blob.
+A one-outcome analysis of $$Y_1$$ sees only the projection of this picture to the horizontal axis. Two things can be read off.
 
-The same picture explains the outlier story. The circled variant has an unremarkable ratio for either outcome alone (p = 0.21 and p = 0.12). Jointly, it is nowhere near the main cluster. Two weak hints become one strong one.
-
-We call this **instrument borrowing** (IB): the primary outcome borrows the auxiliary outcome's opinion about the instruments.
-
-## Which outcome should you borrow from?
-
-Borrowing only helps if the two outcomes really do share their invalid instruments. So the first thing the paper builds is a way to check, from summary statistics alone.
-
-Write each variant's ratio for outcome $$l$$ as truth plus pleiotropic bias plus noise, $$\hat\theta_{l,k} = \theta_l + \alpha_{l,k} + \epsilon_{l,k}$$. If two outcomes share confounders, their biases $$\alpha_{1,k}$$ and $$\alpha_{2,k}$$ should move together across variants. The **coheterogeneity** statistic is the correlation of those biases:
+**Remark 1 (what the second coordinate buys).** Consider a variant in $$\mathcal U_0$$. In the projection it is displaced from $$\theta_1$$ by $$\theta_{U,1}\psi_{0,k}$$, which must be detected against noise of standard deviation $$\sigma_{1,k}$$. In the plane it is displaced in both coordinates by the *same* latent quantity $$\psi_{0,k}$$, so the two coordinates are two noisy measurements of one thing, and the squared signal-to-noise ratios add:
 
 $$
-\hat\rho_{CH} = \frac{\hat C_{12}}{\hat\tau_1\,\hat\tau_2},
-\qquad
-\hat C_{12} = \sum_k \hat w_k\left(\Delta_{1,k}\Delta_{2,k} - \hat\sigma_{12,k}\right),
-\qquad
-\hat\tau_l^2 = \Big[\sum_k \hat w_k\left(\Delta_{l,k}^2 - \hat\sigma_{l,k}^2\right)\Big]_+ .
+\frac{\theta_{U,1}^2\psi_{0,k}^2}{\sigma_{1,k}^2} \quad\longrightarrow\quad \frac{\theta_{U,1}^2\psi_{0,k}^2}{\sigma_{1,k}^2} + \frac{\theta_{U,2}^2\psi_{0,k}^2}{\sigma_{2,k}^2}
 $$
 
-Here $$\Delta_{l,k}$$ is how far variant $$k$$'s ratio sits from the weighted average for outcome $$l$$, and $$\hat w_k$$ are precision weights. The important part is what gets subtracted. Ratios vary across variants partly because of pleiotropy and partly because GWAS estimates are noisy. Subtracting the sampling variances $$\hat\sigma_{l,k}^2$$, and the sampling covariance $$\hat\sigma_{12,k}$$ that arises when the two outcome GWAS share participants, removes the noise and leaves the pleiotropy. The name is a nod to the heterogeneity parameter $$\tau^2$$ of random-effects meta-analysis: $$\tau^2$$ asks whether the instruments disagree, coheterogeneity asks whether they disagree *in the same way* for two outcomes.
+(for independent errors). A variant that is unremarkable for each outcome separately can be clearly anomalous jointly; this is the "joint outlier" marked in the figure. Heuristically, this is the source of the gain: shared invalid instruments are easier to tell apart from valid ones in two dimensions than in one.
 
-Two theoretical results make this usable:
+**Remark 2 (what it costs).** A variant in $$\mathcal U_1$$ has second coordinate exactly $$\theta_2$$. The auxiliary outcome says nothing about its invalidity, and we have paid for a second dimension of smoothing without receiving anything. One should therefore expect instrument borrowing to help in proportion to the share of invalid instruments that is shared, and to be mildly harmful when that share is small and the data are noisy. Both predictions are borne out in the simulations (Section 5).
+
+The relevant parameter is thus the overlap
+
+$$
+D_{\mathrm{ov}} := \frac{\lvert \mathcal I_1 \cap \mathcal I_2\rvert}{\lvert \mathcal I_1 \cup \mathcal I_2 \rvert},
+$$
+
+where $$\mathcal I_l$$ is the set of instruments invalid for $$Y_l$$; in the model above this is the fraction $$q_0$$ of invalid instruments that act through $$U_0$$. The difficulty is that $$D_{\mathrm{ov}}$$ refers to sets we cannot observe.
+
+## 3. Coheterogeneity
+
+We would like a statistic, computable from summary data, that tells us whether a candidate auxiliary trait has large overlap with the primary one. The geometric picture suggests what to compute. Horizontal and vertical lines contribute no correlation between the two coordinates of $$\alpha$$; the slanted line contributes perfect correlation. So we should look at the *correlation of the pleiotropic deviations across instruments*.
+
+Indeed, if the fraction of invalid instruments is $$\bar\pi$$, split as $$q_0 + q_1 + q_2 = 1$$ among the three confounders, then under a random-effects model for the SNP effects, (3) gives
+
+$$
+\operatorname{Cov}(\alpha_1,\alpha_2) = \bar\pi\, q_0\, ab, \qquad \operatorname{Var}(\alpha_1) = c^2 + \bar\pi (q_0+q_1)\, a^2, \qquad \operatorname{Var}(\alpha_2) = d^2 + \bar\pi(q_0+q_2)\, b^2,
+$$
+
+with $$a = \theta_{U,1}\sigma_{U}$$, $$b = \theta_{U,2}\sigma_{U}$$ ($$\sigma_U$$ being the standard deviation of the $$\psi$$'s) and $$c, d$$ the standard deviations of the direct effects $$\eta_1, \eta_2$$. Hence the correlation is
+
+$$
+\rho_{CH} = \frac{\bar\pi\, q_0\, ab}{\sqrt{\left[c^2 + \bar\pi(q_0+q_1)a^2\right]\left[d^2 + \bar\pi(q_0+q_2)b^2\right]}}. \tag{4}
+$$
+
+Several features of (4) are worth recording. Only the shared category enters the numerator, so $$\rho_{CH} = 0$$ when $$q_0 = 0$$. Its sign is that of $$\theta_{U,1}\theta_{U,2}$$, that is, of the slope of the slanted line. In the extreme case of no direct effects and no outcome-specific confounding ($$c = d = q_1 = q_2 = 0$$) one has $$\lvert\rho_{CH}\rvert = 1$$. And a short calculation (Lemma 1 of the paper) shows that $$\lvert\rho_{CH}\rvert$$ is strictly increasing in $$q_0 = D_{\mathrm{ov}}$$ when the split between $$q_1$$ and $$q_2$$ is held fixed. We call $$\rho_{CH}$$ the *coheterogeneity* of the two outcomes with respect to $$X$$. Note that it is a monotone proxy for the overlap, not an estimate of it: the constants $$a,b,c,d$$ are unknown. This is enough for our purposes, which are to test whether there is any sharing at all and to rank candidate auxiliary traits.
+
+It remains to estimate $$\rho_{CH}$$, and here there is a small obstruction: we observe $$\hat\theta_{l,k}$$, not $$\alpha_{l,k}$$, and by (2) the empirical second moments of the ratios are inflated by the noise. If $$\Delta_{l,k} := \hat\theta_{l,k} - \bar\theta_l$$ denotes the deviation from the weighted mean, then roughly
+
+$$
+\mathbb E\,\Delta_{l,k}^2 \approx \tilde\alpha_{l,k}^2 + \sigma_{l,k}^2, \qquad \mathbb E\,\Delta_{1,k}\Delta_{2,k} \approx \tilde\alpha_{1,k}\tilde\alpha_{2,k} + \sigma_{12,k},
+$$
+
+where the tilde denotes centring. The remedy is the one familiar from the DerSimonian–Laird estimator of the heterogeneity $$\tau^2$$ in random-effects meta-analysis: subtract the known noise contribution. This leads to
+
+$$
+\hat\rho_{CH} := \frac{\hat C_{12}}{\hat\tau_1\hat\tau_2}, \qquad \hat C_{12} := \sum_k \hat w_k\left(\Delta_{1,k}\Delta_{2,k} - \hat\sigma_{12,k}\right), \qquad \hat\tau_l^2 := \Big[\sum_k \hat w_k\left(\Delta_{l,k}^2 - \hat\sigma_{l,k}^2\right)\Big]_+, \tag{5}
+$$
+
+with precision weights $$\hat w_k \propto (\hat\sigma_{1,k}\hat\sigma_{2,k})^{-1}$$. The variances $$\hat\sigma_{l,k}^2$$ come from the GWAS standard errors by the delta method. The covariance $$\hat\sigma_{12,k}$$ matters when the two outcome GWAS share participants, as they do when both come from the same biobank; it can be estimated from genome-wide summary statistics by bivariate LD score regression.
+
+The main theoretical result is the following.
 
 <div class="theorem" markdown="1">
-**It tracks what we care about.** Under a polygenic model, the limit of $$\hat\rho_{CH}$$ is monotone in the fraction of invalid instruments shared by the two outcomes. More overlap, larger coheterogeneity (in absolute value; the sign depends on whether the shared confounder pushes the two outcomes the same way).
+**Theorem 1.** Let $$\rho_{CH}^{(N)}$$ denote the weighted correlation of the $$\alpha$$'s over the selected instruments. Suppose that the number of instruments $$K = K_N \to \infty$$ with $$K_N = o(N)$$, that the instrument strengths $$\lvert\beta_{X,k}\rvert$$ are bounded above and away from zero, and that some further regularity conditions hold. Then $$\hat\rho_{CH}$$ is consistent for $$\rho_{CH}^{(N)}$$, and
 
-**It comes with a standard error.** The estimator is consistent and asymptotically normal in a regime where the number of instruments grows with the GWAS sample size, which is how GWAS actually behave. That gives a test of $$\rho_{CH} = 0$$ and a confidence interval.
+$$
+\sqrt{N K_N}\,\big(\hat\rho_{CH} - \rho_{CH}^{(N)}\big) \to \mathcal N(0, \sigma^{*2})
+$$
+
+in distribution, where $$\sigma^{*2}$$ admits a consistent plug-in estimator.
 </div>
 
-Applied to cardiometabolic outcomes from the Million Veteran Program, the statistic shows something I find interesting in its own right: shared confounding is common, and it depends on the exposure.
+The rate $$\sqrt{NK}$$ can be understood as follows. The statistic is a smooth function of the $$3K$$ GWAS estimates, each of which carries noise of size $$N^{-1/2}$$ and enters with a weight of size $$1/K$$. The linear term in a Taylor expansion is therefore an average of $$K$$ independent contributions of size $$N^{-1/2}$$, which has size $$(NK)^{-1/2}$$; the Lindeberg condition holds because no single weight dominates. The quadratic remainder is of size $$N^{-1}$$, and this is negligible relative to the linear term precisely when $$K = o(N)$$. The lower bound on instrument strength is needed because we are differentiating a ratio; the paper also sketches consistency in a weak-instrument regime in which the strengths are allowed to decay slowly.
+
+**Remark 3.** The target $$\rho_{CH}^{(N)}$$ is defined on the selected instruments, and the selection itself depends on GWAS noise, so strictly speaking the estimand is random. Under further assumptions it converges to the genome-wide quantity (4). Since an MR analysis is in any case conducted on a fixed selected set, we regard the conditional quantity as the natural target.
+
+It is interesting to see what this statistic does on real data. The figure shows it for pairs of cardiometabolic outcomes from the Million Veteran Program, for two exposures.
 
 <figure>
-  <img src="/assets/img/blog/instrument-borrowing/coheterogeneity-heatmaps.png" alt="Two heatmaps of coheterogeneity between pairs of outcomes. With BMI as the exposure almost every pair is strongly positive. With LDL as the exposure many pairs are near zero.">
-  <figcaption>Coheterogeneity between pairs of outcomes, for two exposures. Two stars mark p &lt; 0.001. (Figure 4A of the paper.)</figcaption>
+  <img src="/assets/img/blog/instrument-borrowing/coheterogeneity-heatmaps.png" alt="Two heatmaps of estimated coheterogeneity between pairs of outcomes. With BMI as the exposure almost every pair is strongly positive. With LDL as the exposure many pairs are close to zero.">
+  <figcaption>Estimated coheterogeneity between pairs of outcomes, for BMI (left) and LDL cholesterol (right) as the exposure. Two stars indicate p &lt; 0.001. (Figure 4A of the paper.)</figcaption>
 </figure>
 
-With BMI as the exposure, coronary artery disease and type 2 diabetes have a coheterogeneity of 0.62. With LDL cholesterol as the exposure, the same two diseases score 0.05. The outcomes have not changed; the confounding structure around the exposure has. So the choice of auxiliary trait should be made per exposure, from the data, and that is what the workflow does: rank candidate auxiliaries by $$\lvert\hat\rho_{CH}\rvert$$, keep the significant ones, and borrow from the top.
+With BMI as the exposure, coronary artery disease and type 2 diabetes have coheterogeneity 0.62; with LDL as the exposure, the same pair has 0.05. This dependence on the exposure is what (4) predicts, since $$q_0$$ and the $$\theta_U$$'s describe confounders of the relationship between $$X$$ and the outcomes, not a property of the outcomes alone. In particular the auxiliary trait should be chosen separately for each exposure, and from the data.
 
-## Two methods that borrow
+## 4. Two estimators that borrow
 
-**IB-Mode** replaces MR-Mode's one-dimensional density with a two-dimensional one. It fits a weighted bivariate kernel density to the pairs of Wald ratios and reports the first coordinate of the peak. Standard errors come from a parametric bootstrap that redraws both ratios jointly, so sample overlap between the outcome GWAS is respected.
+Given an auxiliary trait with significant coheterogeneity, it is straightforward to make existing methods bivariate.
 
-**IB-PRESSO** replaces MR-PRESSO's one-dimensional residual with a two-dimensional one. For each variant it measures the Mahalanobis distance between the observed pair of outcome effects and the pair predicted when that variant is left out. Variants that are jointly too far away are removed. The auxiliary outcome is then set aside: the final estimate is an ordinary IVW fit of the primary outcome on the surviving instruments.
+**IB-Mode.** Following the picture of Section 2, we estimate the point where the cloud is densest. Let
 
-A natural worry is leakage. If the exposure truly affects the auxiliary outcome, could that effect bleed into the estimate for the primary one? In our simulations it does not. The type I error for the primary outcome stays at its nominal level whether or not the exposure affects the auxiliary trait. The auxiliary trait helps locate the valid instruments; the effect itself is still read off the primary outcome.
+$$
+\hat f(\boldsymbol\theta) := \sum_{k=1}^K w_k\, \frac{1}{2\pi \lvert H\rvert^{1/2}} \exp\!\Big(-\tfrac12 \big(\boldsymbol\theta - \hat{\boldsymbol\theta}^{(k)}\big)^{\top} H^{-1} \big(\boldsymbol\theta - \hat{\boldsymbol\theta}^{(k)}\big)\Big) \tag{6}
+$$
 
-## Does it work?
+be the weighted bivariate kernel density estimate, with $$w_k \propto (\sigma_{1,k}\sigma_{2,k})^{-1}$$ and bandwidth matrix $$H = \phi\,\operatorname{diag}(s_1^2, s_2^2)\,K^{-1/3}$$, where $$s_l^2$$ is the empirical variance of the ratios for outcome $$l$$ (Silverman's rule in dimension two) and $$\phi$$ is a tuning parameter, equal to 1 by default as in MR-Mode. The estimator of $$(\theta_1,\theta_2)$$ is the maximiser of (6), and the IB-Mode estimate of $$\theta_1$$ is its first coordinate. Standard errors are obtained by a parametric bootstrap in which each pair $$\hat{\boldsymbol\theta}^{(k)}$$ is redrawn from a bivariate normal with the estimated sampling covariance.
 
-**In simulations**, IB-Mode has more power than MR-Mode across a wide range of settings while both keep their type I error, and the gain grows with the overlap in invalid instruments, as it should. IB-PRESSO has lower type I error than MR-PRESSO in nearly every setting, though it does not fully cure MR-PRESSO's inflation when confounders are heritable.
+**IB-PRESSO.** Here we work with the effect estimates themselves. For each variant $$k$$ let $$\mathbf r^{(k)}$$ be the pair of residuals of $$\hat\beta_{Y_1,k}$$ and $$\hat\beta_{Y_2,k}$$ from the IVW fits that leave variant $$k$$ out, and let
 
-**On real data**, we re-examined 46 exposure-outcome pairs that [Morrison et al.](https://doi.org/10.1038/s41588-020-0631-4) had sorted by prior evidence: 19 thought to be causal, 15 correlated but disputed, 10 unsupported, and 2 that randomized trials indicate are *not* causal (HDL cholesterol on coronary disease and on stroke).
+$$
+D_k^2 := \mathbf r^{(k)\top}\,(\Sigma_k^r)^{-1}\,\mathbf r^{(k)} \tag{7}
+$$
 
-<figure>
-  <img src="/assets/img/blog/instrument-borrowing/controls.png" alt="Bar chart of the percentage of exposure-outcome pairs each MR method calls significant, split into four panels: non-causal, unsupported, correlated and causal.">
-  <figcaption>Share of pairs each method calls causal at p &lt; 0.001, by category of prior evidence. Low is good in the first three panels, high is good in the last. (Figure 4B of the paper.)</figcaption>
-</figure>
+be its squared Mahalanobis distance, which is approximately $$\chi^2_2$$ when the variant is valid for both outcomes. This is Remark 1 turned into a test: $$D_k^2$$ is the sum of the two one-outcome signals. A global test based on $$\sum_k D_k^2$$ is calibrated by parametric bootstrap; if it rejects, variants with $$K\,p_k \le \alpha$$ are removed, and $$\theta_1$$ is re-estimated by IVW on the remainder. The auxiliary outcome enters only the outlier detection.
 
-The first panel is the uncomfortable one. Several widely used methods call both HDL relationships causal. IB-Mode is the only method that calls neither. In the disputed group, IB-Mode flags about a quarter of the pairs, well below MR-Mode, and only MR-Egger is more conservative. And it does not buy this caution with blindness: among the 19 established causal pairs it finds as many as MR-Mode does, with a stronger test statistic for several exposures.
+**Remark 4 (no leakage).** One might worry that a non-zero effect $$\theta_2$$ of the exposure on the auxiliary trait could contaminate the estimate of $$\theta_1$$. The construction does not suggest this, since $$\theta_2$$ is merely the second coordinate of the point being located, and nothing assumes it to vanish. The simulations confirm it: the type I error for $$\theta_1 = 0$$ is unaffected when $$\theta_2 = 0.3$$.
 
-## Back to vitamin D
+## 5. What one sees in practice
 
-Now the question we started with. Using a large GWAS of 25-hydroxyvitamin D ([Revez et al.](https://doi.org/10.1038/s41467-020-15421-7)) and eight outcomes, here are three methods on three of them. Estimates are per standard deviation of vitamin D (log odds ratios for the two diseases), with 95% intervals.
+I will be brief here and refer to the paper for the details.
 
-| Method | Coronary artery disease | Type 2 diabetes | HDL cholesterol |
-|---|---|---|---|
-| IVW | −0.16 (−0.24, −0.09) | −0.07 (−0.13, −0.01) | −0.05 (−0.25, 0.15) |
-| MR-Egger | 0.06 (−0.05, 0.18) | 0.04 (−0.05, 0.13) | 0.06 (−0.25, 0.37) |
-| IB-Mode | 0.04 (−0.03, 0.11) | −0.03 (−0.09, 0.03) | 0.17 (0.01, 0.33) |
+*Simulations.* With the tuning parameter of each method set to the largest value that keeps type I error at 5%, IB-Mode is more powerful than MR-Mode over a wide range of sample sizes and proportions of invalid instruments, and the gain increases with $$D_{\mathrm{ov}}$$, in accordance with Remarks 1 and 2. At the smallest sample size considered ($$N = 50{,}000$$) it is sometimes slightly less powerful, which is the cost of the extra dimension. IB-PRESSO has lower type I error than MR-PRESSO in nearly every setting, though neither is fully protected when the InSIDE assumption fails. The confidence intervals of Theorem 1 attain their nominal coverage once $$N$$ exceeds about 20,000 and $$K$$ exceeds about 20.
 
-IVW reports a protective effect on coronary disease that survives multiple-testing correction. Most of the other robust methods in the paper's full table also find significant effects on one outcome or another. After correcting for the eight outcomes, only two methods find nothing: MR-Egger and IB-Mode. Egger gets there with wide intervals. IB-Mode's interval for coronary disease is about as tight as IVW's, and it sits on the other side of zero.
+*Control hypotheses.* We analysed 46 exposure-outcome pairs classified by [Morrison et al.](https://doi.org/10.1038/s41588-020-0631-4) according to prior evidence, including two (HDL cholesterol on coronary artery disease and on stroke) regarded as non-causal on the basis of randomized trials. Most existing methods declare one or both of these causal at $$p < 0.001$$; IB-Mode is the only method that declares neither. Among the 19 pairs regarded as causal, IB-Mode detects the same number as MR-Mode, with larger test statistics for several exposures.
 
-The randomized evidence the paper compares against, the [VITAL](https://doi.org/10.1056/NEJMoa1809944) and [D2d](https://doi.org/10.1056/NEJMoa1900906) trials, did not show a clear effect of supplementation on cardiovascular disease or type 2 diabetes. The reading we give in the paper is that the IVW signal is most likely pleiotropy, and that looking at two outcomes at once was enough to see through it.
+*Vitamin D.* Using the 25-hydroxyvitamin D GWAS of [Revez et al.](https://doi.org/10.1038/s41467-020-15421-7) as exposure, IVW estimates a protective effect on coronary artery disease of $$-0.16$$ log odds per standard deviation (95% interval $$-0.24$$ to $$-0.09$$), which survives correction over the eight outcomes examined. IB-Mode gives $$0.04$$ ($$-0.03$$ to $$0.11$$), an interval of about the same width located on the other side of zero. After correction, IB-Mode and MR-Egger are the only methods that find no effect of vitamin D on any of the eight outcomes, and MR-Egger does so with much wider intervals. This agrees with the absence of a clear effect in the [VITAL](https://doi.org/10.1056/NEJMoa1809944) and [D2d](https://doi.org/10.1056/NEJMoa1900906) supplementation trials.
 
-## Where it stops working
+## 6. Further remarks
 
-Borrowing is not free, and the paper is explicit about the costs.
+**Remark 5.** The heuristic of Remark 1 is not a theorem. The paper establishes the efficiency gain of the joint mode empirically, and I do not know a clean statement of the form "the bivariate modal estimator of $$\theta_1$$ has smaller asymptotic variance than the univariate one when $$D_{\mathrm{ov}}$$ exceeds some threshold". The competition between the two effects in Remarks 1 and 2 suggests that such a threshold exists and depends on the sample size.
 
-- **Two dimensions are harder than one.** Estimating a density in the plane needs more data. When the GWAS are small (around 50,000 people in our simulations), IB-Mode can lose a little power relative to MR-Mode.
-- **The gain is uneven across methods.** IB-Mode improves on MR-Mode in both robustness and efficiency. IB-PRESSO's improvement over MR-PRESSO is real but more modest.
-- **The target is conditional.** Coheterogeneity is defined for the instruments you selected, which themselves depend on GWAS noise. We recommend treating that conditional quantity as the estimand, and the paper gives conditions under which it converges to a genome-wide version.
+**Remark 6.** Nothing in Section 2 is special to modes or to outlier removal. Methods that model the pleiotropic effects of invalid instruments by a normal distribution (MR-Mix, MR-ConMix) or select valid instruments by constrained likelihood (MR-cML) have evident bivariate versions. One can also use more than two outcomes, though kernel methods will then run into the usual difficulties of density estimation in higher dimensions.
 
-## What I take from this
+**Remark 7.** The coheterogeneity (4) may be of interest independently of instrument borrowing, as a summary of how much hidden confounding two outcomes share with respect to a given exposure. If the exposure is itself heterogeneous (BMI, for instance, combines fat and lean mass, and fat in different depots), a large coheterogeneity might instead reflect that two outcomes respond to the same component of the exposure.
 
-MR has spent two decades treating pleiotropy as the enemy. For a single exposure and a single outcome, it is. But the same biology that makes instruments invalid also makes them invalid *together* across related outcomes, and that regularity is information. A second outcome costs nothing to add, since the summary statistics are already public, and it changes a hard one-dimensional problem into an easier two-dimensional one.
-
-There is more to do. The same construction should extend to other robust methods (MR-Mix, MR-ConMix and MR-cML all have natural bivariate versions) and to more than two outcomes. And the coheterogeneity map is worth studying for its own sake, as a picture of which diseases share hidden causes with respect to which risk factors.
-
-The methods are in the R package [IBMR](https://github.com/achatto4/IBMR) ([documentation](https://achatto4.github.io/IBMR/index.html)), and the code for every simulation and analysis is [here](https://github.com/achatto4/Robust_Mendelian_Randomization_via_Instrument_Borrowing). The full paper, with proofs and many more comparisons, is on [arXiv](https://arxiv.org/abs/2607.16086). If you try it on your own traits, I would like to hear what the coheterogeneity map looks like.
+The methods are implemented in the R package [IBMR](https://github.com/achatto4/IBMR) ([documentation](https://achatto4.github.io/IBMR/index.html)), and code reproducing the simulations and data analyses is available [here](https://github.com/achatto4/Robust_Mendelian_Randomization_via_Instrument_Borrowing).
