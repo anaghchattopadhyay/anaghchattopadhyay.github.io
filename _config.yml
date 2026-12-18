@@ -274,9 +274,8 @@ defaults:
       path: ""
       type: "posts"
     values:
-      layout: "post"
-      comments: true  # add comments to all blog posts
-      social-share: true # add social media sharing buttons to all blog posts
+      layout: "blogpost"
+      permalink: /blog/:year/:month/:title/
   -
     scope:
       path: "" # any file that's not a post will be a "page" layout by default
@@ -296,6 +295,7 @@ exclude:
   - hobby.md
   - posts.md
   - posts/
+  - tags.html
 
 plugins:
   - jekyll-paginate
@@ -306,3 +306,6 @@ remove-ads: true
 # Beautiful Jekyll / Dean Attali
 # 2fc73a3a967e97599c9763d05e564189
 
+# ---------------------------------------------------------------- Blog
+blog_title: "Working Notes"
+blog_tagline: "Occasional writing on causal inference, statistical genetics, and machine learning."
