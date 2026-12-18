@@ -228,3 +228,20 @@ h3 {
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .comments { margin-top: 40px; }
+
+/* ---------- Blog index: posts with a topics rail ---------- */
+.blog-layout { display: grid; grid-template-columns: minmax(0, 1fr) 190px; column-gap: 48px; align-items: start; }
+.blog-side { position: sticky; top: 76px; margin-top: 40px; padding-left: 20px; border-left: 1px solid var(--rule); }
+.blog-side h2 { border: 0; margin: 0 0 8px; padding: 0; }
+.topic-list { list-style: none; margin: 0; padding: 0; font-family: "Source Sans 3", sans-serif; font-size: 0.95rem; }
+.topic-list a { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; color: var(--muted); line-height: 1.35; }
+.topic-list a:hover { color: var(--accent); text-decoration: none; }
+.topic-list a.active { color: var(--ink); font-weight: 600; }
+.topic-list .count { color: var(--faint); font-weight: 400; font-variant-numeric: tabular-nums; }
+.post-list li[hidden], .post-year[hidden] { display: none; }
+@media (max-width: 680px) {
+  .blog-layout { grid-template-columns: 1fr; }
+  .blog-side { position: static; margin-top: 28px; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--rule); }
+  .topic-list { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+  .topic-list a { gap: 6px; }
+}
