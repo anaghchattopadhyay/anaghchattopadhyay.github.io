@@ -37,7 +37,7 @@
         <a href="{{ '/' | relative_url }}"{% if page.nav == 'about' %} class="active"{% endif %}>About</a>
         <a href="{{ '/publications/' | relative_url }}"{% if page.nav == 'pubs' %} class="active"{% endif %}>Publications &amp; Talks</a>
         <a href="{{ '/teaching/' | relative_url }}"{% if page.nav == 'teaching' %} class="active"{% endif %}>Teaching</a>
-        {% if site.posts.size > 0 %}<a href="{{ '/blog/' | relative_url }}"{% if page.nav == 'blog' or page.collection == 'posts' %} class="active"{% endif %}>Blog</a>{% endif %}
+        <a href="{{ '/blog/' | relative_url }}"{% if page.nav == 'blog' or page.collection == 'posts' %} class="active"{% endif %}>Blog</a>
         <a href="{{ '/CV.pdf' | relative_url }}">CV</a>
       </nav>
     </div>
