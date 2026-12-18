@@ -317,6 +317,6 @@ subscribe:
 # Comments via giscus (GitHub Discussions). Fill repo_id and category_id from https://giscus.app to switch on.
 giscus:
   repo: "anaghchattopadhyay/anaghchattopadhyay.github.io"
-  repo_id: ""
+  repo_id: "R_kgDOJfjdeg"
   category: "Blog comments"
-  category_id: ""
+  category_id: "DIC_kwDOJfjdes4DNyoP"
