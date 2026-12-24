@@ -11,12 +11,12 @@ permalink: /publications/
 <section id="publications">
   <h2>Publications</h2>
 
-  <h3>Preprints</h3>
+  <h3>Preprints and papers under revision</h3>
   <ul class="pubs">
     <li>
       <div class="pub-title">Improving Mendelian Randomization Analysis by Instrument Borrowing from Auxiliary Outcome Traits</div>
       <div class="pub-authors"><span class="me">A. Chattopadhyay</span>, N. Chatterjee</div>
-      <div><span class="pub-venue">arXiv preprint</span>, 2026 &nbsp;<span class="pub-links"><a href="https://arxiv.org/abs/2607.16086">arXiv</a></span></div>
+      <div>Major revision, <span class="pub-venue">Journal of the American Statistical Association</span> &nbsp;<span class="pub-links"><a href="https://arxiv.org/abs/2607.16086">arXiv</a></span></div>
     </li>
   </ul>
 
